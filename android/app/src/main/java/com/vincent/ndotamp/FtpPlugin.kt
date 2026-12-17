@@ -106,4 +106,29 @@ class FtpPlugin : Plugin() {
             }
         }.start()
     }
+
+    @PluginMethod
+    fun download(call: PluginCall) {
+        val remotePath = call.getString("remotePath")
+            ?: run { call.reject("remotePath manquant"); return }
+        val localName = call.getString("localName")
+            ?: run { call.reject("localName manquant"); return }
+        Thread {
+            var ftp: FTPSClient? = null
+            try {
+                ftp = openClient(call)
+                val outFile = java.io.File(context.filesDir, localName)
+                java.io.FileOutputStream(outFile).use { out ->
+                    if (!ftp!!.retrieveFile(remotePath, out)) {
+                        throw IllegalStateException("Téléchargement échoué (code ${ftp!!.replyCode})")
+                    }
+                }
+                call.resolve(JSObject().put("localPath", outFile.absolutePath))
+            } catch (e: Exception) {
+                call.reject(e.message ?: "Erreur FTP", e)
+            } finally {
+                closeQuietly(ftp)
+            }
+        }.start()
+    }
 }

@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { nextTick, onMounted, ref } from 'vue'
+import { Capacitor } from '@capacitor/core'
+import { Preferences } from '@capacitor/preferences'
 import { Ftp, type FtpEntry } from '../plugins/ftp'
 
 const host = ref('')
@@ -12,20 +14,59 @@ const entries = ref<FtpEntry[]>([])
 const status = ref('')
 const loading = ref(false)
 
-async function doList() {
-  loading.value = true
-  status.value = 'Connexion…'
-  entries.value = []
+const audioEl = ref<HTMLAudioElement | null>(null)
+const audioSrc = ref('')
+const nowPlaying = ref('')
+
+function creds() {
+  return { host: host.value, port: port.value, user: user.value, password: password.value }
+}
+
+function join(dir: string, name: string) {
+  return (dir.endsWith('/') ? dir : dir + '/') + name
+}
+
+const PREFS_KEY = 'ftp'
+
+async function loadCreds() {
+  const { value } = await Preferences.get({ key: PREFS_KEY })
+  if (!value) return
   try {
-    const res = await Ftp.list({
+    const c = JSON.parse(value)
+    host.value = c.host ?? host.value
+    port.value = c.port ?? port.value
+    user.value = c.user ?? user.value
+    password.value = c.password ?? password.value
+    path.value = c.path ?? path.value
+  } catch {
+    // ignore corrupt prefs
+  }
+}
+
+async function saveCreds() {
+  await Preferences.set({
+    key: PREFS_KEY,
+    value: JSON.stringify({
       host: host.value,
       port: port.value,
       user: user.value,
       password: password.value,
       path: path.value,
-    })
+    }),
+  })
+}
+
+onMounted(loadCreds)
+
+async function doList() {
+  loading.value = true
+  status.value = 'Connexion…'
+  entries.value = []
+  try {
+    const res = await Ftp.list({ ...creds(), path: path.value })
     entries.value = res.entries
     status.value = `${res.entries.length} entrée(s)`
+    saveCreds()
   } catch (e: unknown) {
     status.value = 'Erreur : ' + (e instanceof Error ? e.message : String(e))
   } finally {
@@ -34,8 +75,25 @@ async function doList() {
 }
 
 function openDir(name: string) {
-  path.value = (path.value.endsWith('/') ? path.value : path.value + '/') + name
+  path.value = join(path.value, name)
   doList()
+}
+
+async function playTrack(name: string) {
+  loading.value = true
+  status.value = `Téléchargement ${name}…`
+  try {
+    const res = await Ftp.download({ ...creds(), remotePath: join(path.value, name), localName: name })
+    audioSrc.value = Capacitor.convertFileSrc(res.localPath)
+    nowPlaying.value = name
+    status.value = `Lecture ${name}`
+    await nextTick()
+    audioEl.value?.play()
+  } catch (e: unknown) {
+    status.value = 'Erreur : ' + (e instanceof Error ? e.message : String(e))
+  } finally {
+    loading.value = false
+  }
 }
 </script>
 
@@ -52,10 +110,14 @@ function openDir(name: string) {
     <button :disabled="loading" @click="doList">Lister</button>
     <p class="status">{{ status }}</p>
 
+    <audio v-if="audioSrc" ref="audioEl" :src="audioSrc" controls class="player" />
+
     <ul>
       <li v-for="e in entries" :key="e.name">
-        <button v-if="e.isDirectory" class="dir" @click="openDir(e.name)">📁 {{ e.name }}</button>
-        <span v-else>🎵 {{ e.name }} <small>({{ e.size }} o)</small></span>
+        <button v-if="e.isDirectory" class="entry" @click="openDir(e.name)">📁 {{ e.name }}</button>
+        <button v-else class="entry" :disabled="loading" @click="playTrack(e.name)">
+          🎵 {{ e.name }} <small>({{ e.size }} o)</small>
+        </button>
       </li>
     </ul>
   </div>
@@ -85,6 +147,9 @@ button {
   padding: 12px;
   font-size: 16px;
 }
+.player {
+  width: 100%;
+}
 .status {
   font-family: monospace;
 }
@@ -93,15 +158,19 @@ ul {
   padding: 0;
 }
 li {
-  padding: 4px 0;
   border-bottom: 1px solid #333;
 }
-.dir {
-  padding: 4px 0;
+.entry {
+  width: 100%;
+  padding: 8px 0;
   background: none;
   border: none;
   color: inherit;
   font: inherit;
+  text-align: left;
   cursor: pointer;
+}
+.entry:disabled {
+  opacity: 0.5;
 }
 </style>
