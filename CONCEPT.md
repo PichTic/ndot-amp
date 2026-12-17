@@ -67,9 +67,24 @@ Git local, sans dépôt distant.
 ## Outillage (sur le Mac)
 
 - Node géré par `fnm`, épinglé à la **22** pour ce projet (`.node-version`).
-- JDK 17 (Temurin), Android SDK command-line tools dans
+- Android SDK command-line tools dans
   `/opt/homebrew/share/android-commandlinetools` (platform 34, build-tools 34).
 - `adb` déjà présent. `android/local.properties` pointe le SDK (non versionné).
+- **Build Android sous JDK 21** (et non 17) : AGP 8.13 + compileSdk 36 et les
+  plugins Capacitor compilent en source 21. Lancer Gradle sous un JDK 17 donne
+  `invalid source release: 21`. Recommandé : installer `temurin@21` et exporter
+  `JAVA_HOME` dessus pour les builds.
+
+## Câblage Gradle ajouté (hors génération Capacitor)
+
+Deux éditions dans les fichiers Gradle racine (que `cap sync` ne réécrit pas) :
+
+- `android/build.gradle` : plugin Gradle Kotlin fourni au niveau racine et
+  appliqué à chaque module Android. Les plugins Capacitor 7 (ex. `filesystem`)
+  sont en Kotlin mais n'embarquent pas le plugin ; le cœur `capacitor-android`
+  est en Java et ne le tire pas non plus.
+- `android/settings.gradle` : résolveur Foojay pour télécharger
+  automatiquement la chaîne JDK 21 réclamée par `jvmToolchain(21)`.
 
 ## Design
 
