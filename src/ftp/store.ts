@@ -117,6 +117,10 @@ async function loadIndex() {
   }
 }
 
+function persistIndex() {
+  return Preferences.set({ key: INDEX_KEY, value: JSON.stringify(cacheIndex.value) })
+}
+
 async function rememberCache(localName: string, remotePath: string) {
   const slash = remotePath.lastIndexOf('/')
   cacheIndex.value[localName] = {
@@ -124,7 +128,7 @@ async function rememberCache(localName: string, remotePath: string) {
     name: remotePath.slice(slash + 1),
     dir: remotePath.slice(0, slash) || '/',
   }
-  await Preferences.set({ key: INDEX_KEY, value: JSON.stringify(cacheIndex.value) })
+  await persistIndex()
 }
 
 // --- Cache housekeeping ---
@@ -142,7 +146,7 @@ async function enforceCacheLimit() {
       total -= f.size ?? 0
       delete cacheIndex.value[f.name]
     }
-    await Preferences.set({ key: INDEX_KEY, value: JSON.stringify(cacheIndex.value) })
+    await persistIndex()
   } catch {
     // best effort, never block playback on cache housekeeping
   }
@@ -157,7 +161,7 @@ export async function clearCache() {
       }
     }
     cacheIndex.value = {}
-    await Preferences.set({ key: INDEX_KEY, value: '{}' })
+    await persistIndex()
     if (view.value === 'cache') cacheEntries.value = []
   } catch {
     // ignore
