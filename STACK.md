@@ -77,6 +77,12 @@ export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
 export JAVA_HOME=<JDK 21>   # ex. le JDK 21 Temurin, ou temurin@21 via brew
 ```
 
+## Barres système (bord à bord)
+
+Android 16 impose le edge-to-edge. Rendu fondu : `styles.xml` (barres
+transparentes + `windowBackground` `#0a0a0a` + icônes claires) et, côté web,
+`viewport-fit=cover` + `env(safe-area-inset-*)` sur le header et la barre lecteur.
+
 ## Icône / splash
 
 Point rouge sur off-black `#0a0a0a`. Régénération : éditer `scripts/gen-icons.mjs`

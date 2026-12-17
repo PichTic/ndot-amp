@@ -204,7 +204,7 @@ function fmt(s: number) {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 10px 14px;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--accent);
   background: #101010;
 }

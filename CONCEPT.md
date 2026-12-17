@@ -151,6 +151,13 @@ appui sur play le charge (`resume()`). Pas de reprise de position (KISS).
 morceau déjà en cache (`isCached` lit l'index). Choisi à gauche plutôt qu'une
 pastille à droite, qu'un titre long masquait.
 
+**Barres système fondues (bord à bord)** : Android 16 impose le edge-to-edge
+(les anciens `statusBarColor`/`navigationBarColor` opaques sont ignorés). Rendu
+« à la Reddit » obtenu par : barres transparentes + `android:windowBackground`
+sombre (`#0a0a0a`) + icônes claires (`windowLightStatusBar/NavigationBar` false)
+dans `styles.xml`, et `viewport-fit=cover` + marges `env(safe-area-inset-*)` sur
+le header et la barre lecteur pour ne pas passer sous les barres.
+
 Polish livré ensuite : titre défilant à vitesse constante, VU-mètre réel
 (Web Audio `AnalyserNode`), purge du cache (limite 500 Mo + bouton « vider »),
 police à matrice de points **Doto** (sous-ensemble latin embarqué, OFL).
