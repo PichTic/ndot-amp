@@ -10,6 +10,7 @@ import {
   hasNext,
   hasPrev,
   goToCurrent,
+  resume,
 } from '../ftp/store'
 
 const audio = ref<HTMLAudioElement | null>(null)
@@ -117,6 +118,11 @@ watch(currentSrc, async (src) => {
 })
 
 function toggle() {
+  // After a resume-on-open, nothing is loaded yet: first press loads the track.
+  if (!currentSrc.value) {
+    resume()
+    return
+  }
   const a = audio.value
   if (!a) return
   if (a.paused) a.play()

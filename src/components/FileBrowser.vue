@@ -9,6 +9,7 @@ import {
   goUp,
   play,
   isAudio,
+  isCached,
   currentName,
   caching,
   cacheProgress,
@@ -52,7 +53,7 @@ const hasTracks = computed(() => entries.value.some((e) => !e.isDirectory && isA
           :disabled="!isAudio(e.name)"
           @click="play(e.name)"
         >
-          <span class="ic">{{ isAudio(e.name) ? '♪' : '·' }}</span><span class="nm">{{ e.name }}</span>
+          <span class="ic" :class="{ cached: isAudio(e.name) && isCached(e.name) }">{{ isAudio(e.name) ? '♪' : '·' }}</span><span class="nm">{{ e.name }}</span>
         </button>
       </li>
     </ul>
@@ -161,6 +162,9 @@ li.playing .row {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.ic.cached {
+  color: var(--accent);
 }
 .loading {
   text-align: center;

@@ -45,6 +45,8 @@ interface Track {
   id: string
   display: string
   dir: string
+  kind: 'remote' | 'cache'
+  ref: string // remotePath (remote) or localName (cache)
   resolve: () => Promise<string>
 }
 const queue = ref<Track[]>([])
@@ -93,6 +95,11 @@ export function isAudio(name: string) {
   return dot >= 0 && AUDIO_EXT.includes(name.slice(dot + 1).toLowerCase())
 }
 
+/** True if an FTP entry of the current folder is already in the cache. */
+export function isCached(name: string) {
+  return !!cacheIndex.value[localNameFor(join(path.value, name))]
+}
+
 // --- Settings & index persistence ---
 
 export async function loadCreds() {
@@ -110,6 +117,43 @@ export async function loadCreds() {
     }
   }
   await loadIndex()
+  await migrateCacheNames()
+}
+
+const HASH_NAME = /^[0-9a-f]{16}(\.|$)/
+
+/** One-time migration from the old flattened-path cache names to hashed names.
+ *  Renames existing cached files in place (no re-download), re-keys the index,
+ *  and drops true orphans and duplicates. Idempotent once all names are hashes. */
+async function migrateCacheNames() {
+  try {
+    const { files } = await Filesystem.readdir({ path: '', directory: Directory.Data })
+    let changed = false
+    const present = new Set(files.filter((f) => f.type === 'file').map((f) => f.name))
+    for (const f of files) {
+      if (f.type !== 'file' || HASH_NAME.test(f.name)) continue
+      const meta = cacheIndex.value[f.name]
+      const target = meta?.remotePath ? localNameFor(meta.remotePath) : null
+      if (target && !present.has(target)) {
+        await Filesystem.rename({
+          from: f.name,
+          to: target,
+          directory: Directory.Data,
+          toDirectory: Directory.Data,
+        })
+        cacheIndex.value[target] = meta!
+        present.add(target)
+      } else {
+        // orphan (no index info) or duplicate of an existing hashed file
+        await Filesystem.deleteFile({ path: f.name, directory: Directory.Data })
+      }
+      delete cacheIndex.value[f.name]
+      changed = true
+    }
+    if (changed) await persistIndex()
+  } catch {
+    // best effort, never block startup on migration
+  }
 }
 
 async function saveCreds() {
@@ -299,6 +343,15 @@ async function localSrc(localName: string): Promise<string> {
   return Capacitor.convertFileSrc(uri)
 }
 
+const LAST_KEY = 'last-track'
+
+function persistLast(track: Track) {
+  Preferences.set({
+    key: LAST_KEY,
+    value: JSON.stringify({ display: track.display, dir: track.dir, kind: track.kind, ref: track.ref }),
+  })
+}
+
 async function load(track: Track) {
   downloading.value = true
   error.value = ''
@@ -307,6 +360,7 @@ async function load(track: Track) {
   try {
     currentSrc.value = await track.resolve()
     isPlaying.value = true
+    persistLast(track)
   } catch (e: unknown) {
     error.value = message(e)
     isPlaying.value = false
@@ -320,7 +374,14 @@ export function play(name: string) {
     .filter((e) => !e.isDirectory && isAudio(e.name))
     .map((e) => {
       const remotePath = join(path.value, e.name)
-      return { id: e.name, display: e.name, dir: path.value, resolve: () => ensureRemoteSrc(remotePath) }
+      return {
+        id: e.name,
+        display: e.name,
+        dir: path.value,
+        kind: 'remote' as const,
+        ref: remotePath,
+        resolve: () => ensureRemoteSrc(remotePath),
+      }
     })
   index.value = queue.value.findIndex((t) => t.id === name)
   if (index.value >= 0) load(queue.value[index.value])
@@ -331,6 +392,8 @@ export function playCache(localName: string) {
     id: c.localName,
     display: c.display,
     dir: c.dir,
+    kind: 'cache' as const,
+    ref: c.localName,
     resolve: () => localSrc(c.localName),
   }))
   index.value = queue.value.findIndex((t) => t.id === localName)
@@ -357,4 +420,37 @@ export function prev() {
     index.value--
     load(queue.value[index.value])
   }
+}
+
+// --- Resume last track on app open ---
+
+/** Restores the last played track into the player bar, ready but not playing
+ *  (no auto-play). Playback starts when the user presses play (see resume). */
+export async function restoreLast() {
+  const { value } = await Preferences.get({ key: LAST_KEY })
+  if (!value) return
+  try {
+    const d = JSON.parse(value) as { display: string; dir: string; kind: 'remote' | 'cache'; ref: string }
+    const track: Track = {
+      id: d.ref,
+      display: d.display,
+      dir: d.dir,
+      kind: d.kind,
+      ref: d.ref,
+      resolve: () => (d.kind === 'cache' ? localSrc(d.ref) : ensureRemoteSrc(d.ref)),
+    }
+    queue.value = [track]
+    index.value = 0
+    currentName.value = d.display
+    currentDir.value = d.dir
+    // currentSrc stays empty: the bar shows the track, playback is deferred.
+  } catch {
+    // ignore corrupt descriptor
+  }
+}
+
+/** Loads the primed track when the player has nothing loaded yet (first press
+ *  of play after a resume). */
+export function resume() {
+  if (!currentSrc.value && index.value >= 0) load(queue.value[index.value])
 }

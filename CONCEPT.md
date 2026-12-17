@@ -139,8 +139,17 @@ le batch natif Kotlin a été écarté tant que ce n'est pas trop lent (KISS/YAG
 (+ extension conservée pour la lecture), et non par le chemin aplati. Raison :
 une arborescence profonde avec des titres à rallonge dépassait la limite de 255
 octets du système de fichiers (`ENAMETOOLONG`). Le hash borne la longueur ;
-l'index garde le vrai nom. Changer cette règle orpheline les fichiers déjà en
-cache (re-téléchargés une fois, anciens nettoyables via « vider le cache »).
+l'index garde le vrai nom. Une **migration unique au démarrage**
+(`migrateCacheNames`) renomme sur place les fichiers de l'ancien schéma vers le
+hash (sans re-téléchargement), re-clé l'index et supprime doublons/orphelins.
+
+**Reprise à l'ouverture** : le dernier morceau joué est persisté (`last-track`)
+et restauré dans la barre lecteur au lancement, **sans auto-play** ; le premier
+appui sur play le charge (`resume()`). Pas de reprise de position (KISS).
+
+**Indicateur « en cache »** : en vue FTP, la note ♪ passe en rouge pour un
+morceau déjà en cache (`isCached` lit l'index). Choisi à gauche plutôt qu'une
+pastille à droite, qu'un titre long masquait.
 
 Polish livré ensuite : titre défilant à vitesse constante, VU-mètre réel
 (Web Audio `AnalyserNode`), purge du cache (limite 500 Mo + bouton « vider »),

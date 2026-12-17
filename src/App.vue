@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
-import { loadCreds, currentName, view, showCache, showFtp } from './ftp/store'
+import { loadCreds, restoreLast, currentName, view, showCache, showFtp } from './ftp/store'
 import SettingsPanel from './components/SettingsPanel.vue'
 import FileBrowser from './components/FileBrowser.vue'
 import CacheView from './components/CacheView.vue'
 import PlayerBar from './components/PlayerBar.vue'
 
-onMounted(loadCreds)
+onMounted(async () => {
+  await loadCreds()
+  await restoreLast()
+})
 
 function toggleView() {
   if (view.value === 'ftp') showCache()
