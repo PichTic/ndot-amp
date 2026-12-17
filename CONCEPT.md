@@ -102,4 +102,24 @@ Winamp (VU-mètre, titre défilant).
 ## Premier livrable visé
 
 Squelette fonctionnel : lister un dossier FTP → télécharger un morceau → le
-jouer.
+jouer. **Atteint et dépassé le 2026-12-17** (voir ci-dessous).
+
+## État au 2026-12-17
+
+Lecteur complet et validé sur le Nothing Phone 2a : connexion FTPES, navigation
+arborescente (bouton remonter), téléchargement avec cache, lecture et
+enchaînement automatique du dossier, persistance des identifiants, habillage
+Nothing + accents Winamp. Logique dans `src/ftp/store.ts` ; UI en trois
+composants (`SettingsPanel`, `FileBrowser`, `PlayerBar`).
+
+## Limitations connues (dette assumée)
+
+- **Cache jamais purgé** : les morceaux téléchargés s'accumulent dans le dossier
+  privé sans quota ni nettoyage.
+- **Titre non défilant** : ellipsis pour l'instant, le défilement « marquee »
+  du NIT reste à faire.
+- **VU-mètre décoratif** : animation CSS non liée au signal audio réel.
+- **Police** : monospace système, pas une vraie police dot-matrix (il faudrait
+  en embarquer une).
+- **Aucun test automatisé** : validation manuelle sur appareil uniquement.
+- **FTP sans état** : une reconnexion FTPES par action (latence légère assumée).
