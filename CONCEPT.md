@@ -109,8 +109,16 @@ jouer. **Atteint et dépassé le 2026-12-17** (voir ci-dessous).
 Lecteur complet et validé sur le Nothing Phone 2a : connexion FTPES, navigation
 arborescente (bouton remonter), téléchargement avec cache, lecture et
 enchaînement automatique du dossier, persistance des identifiants, habillage
-Nothing + accents Winamp. Logique dans `src/ftp/store.ts` ; UI en trois
-composants (`SettingsPanel`, `FileBrowser`, `PlayerBar`).
+Nothing + accents Winamp. Logique dans `src/ftp/store.ts` ; UI en composants
+(`SettingsPanel`, `FileBrowser`, `CacheView`, `PlayerBar`).
+
+**Mode hors-ligne** : une vue « Cache » (bouton d'en-tête, et repli automatique
+si `list()` échoue) liste le contenu déjà téléchargé, groupé par dossier
+d'origine, jouable sans réseau. Source de vérité = le cache réel
+(`Filesystem.readdir`) ; un index léger en `preferences` sert uniquement à
+l'affichage (vrai nom + dossier), donc il ne peut jamais casser la lecture. La
+lecture est unifiée via des `Track` porteurs d'un `resolve()` (distant ou
+local), ce qui évite de dupliquer la logique du player entre les deux modes.
 
 Polish livré ensuite : titre défilant à vitesse constante, VU-mètre réel
 (Web Audio `AnalyserNode`), purge du cache (limite 500 Mo + bouton « vider »),

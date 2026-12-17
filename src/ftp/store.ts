@@ -6,6 +6,8 @@ import { Ftp, type FtpEntry } from '../plugins/ftp'
 
 const AUDIO_EXT = ['mp3', 'flac', 'm4a', 'aac', 'ogg', 'opus', 'wav']
 const PREFS_KEY = 'ftp'
+const INDEX_KEY = 'cache-index'
+const CACHE_LIMIT_BYTES = 500 * 1024 * 1024 // 500 MB
 
 // Connection settings (persisted)
 export const host = ref('')
@@ -13,19 +15,42 @@ export const port = ref(21678)
 export const user = ref('freebox')
 export const password = ref('')
 
-// Browsing state
+// View: online FTP browsing vs offline cache
+export const view = ref<'ftp' | 'cache'>('ftp')
+export const offlineNotice = ref('')
+
+// Browsing state (FTP)
 export const path = ref('/')
 export const entries = ref<FtpEntry[]>([])
 export const loading = ref(false)
 export const error = ref('')
+
+// Cache view state
+export interface CacheItem {
+  localName: string
+  display: string
+  dir: string
+  size: number
+}
+export const cacheEntries = ref<CacheItem[]>([])
 
 // Player state
 export const currentName = ref('')
 export const currentSrc = ref('')
 export const downloading = ref(false)
 export const isPlaying = ref(false)
-const queue = ref<string[]>([])
+
+interface Track {
+  id: string
+  display: string
+  resolve: () => Promise<string>
+}
+const queue = ref<Track[]>([])
 const index = ref(-1)
+
+// Cache enrichment index (localName -> origin metadata), display only
+type CacheMeta = Record<string, { remotePath: string; name: string; dir: string }>
+const cacheIndex = ref<CacheMeta>({})
 
 function creds() {
   return { host: host.value, port: port.value, user: user.value, password: password.value }
@@ -50,19 +75,23 @@ export function isAudio(name: string) {
   return dot >= 0 && AUDIO_EXT.includes(name.slice(dot + 1).toLowerCase())
 }
 
+// --- Settings & index persistence ---
+
 export async function loadCreds() {
   const { value } = await Preferences.get({ key: PREFS_KEY })
-  if (!value) return
-  try {
-    const c = JSON.parse(value)
-    host.value = c.host ?? host.value
-    port.value = c.port ?? port.value
-    user.value = c.user ?? user.value
-    password.value = c.password ?? password.value
-    path.value = c.path ?? path.value
-  } catch {
-    // ignore corrupt prefs
+  if (value) {
+    try {
+      const c = JSON.parse(value)
+      host.value = c.host ?? host.value
+      port.value = c.port ?? port.value
+      user.value = c.user ?? user.value
+      password.value = c.password ?? password.value
+      path.value = c.path ?? path.value
+    } catch {
+      // ignore corrupt prefs
+    }
   }
+  await loadIndex()
 }
 
 async function saveCreds() {
@@ -78,9 +107,28 @@ async function saveCreds() {
   })
 }
 
-const CACHE_LIMIT_BYTES = 500 * 1024 * 1024 // 500 MB
+async function loadIndex() {
+  const { value } = await Preferences.get({ key: INDEX_KEY })
+  if (!value) return
+  try {
+    cacheIndex.value = JSON.parse(value)
+  } catch {
+    cacheIndex.value = {}
+  }
+}
 
-/** Deletes the oldest cached tracks until the cache is back under the limit. */
+async function rememberCache(localName: string, remotePath: string) {
+  const slash = remotePath.lastIndexOf('/')
+  cacheIndex.value[localName] = {
+    remotePath,
+    name: remotePath.slice(slash + 1),
+    dir: remotePath.slice(0, slash) || '/',
+  }
+  await Preferences.set({ key: INDEX_KEY, value: JSON.stringify(cacheIndex.value) })
+}
+
+// --- Cache housekeeping ---
+
 async function enforceCacheLimit() {
   try {
     const { files } = await Filesystem.readdir({ path: '', directory: Directory.Data })
@@ -92,7 +140,9 @@ async function enforceCacheLimit() {
       if (total <= CACHE_LIMIT_BYTES) break
       await Filesystem.deleteFile({ path: f.name, directory: Directory.Data })
       total -= f.size ?? 0
+      delete cacheIndex.value[f.name]
     }
+    await Preferences.set({ key: INDEX_KEY, value: JSON.stringify(cacheIndex.value) })
   } catch {
     // best effort, never block playback on cache housekeeping
   }
@@ -106,10 +156,15 @@ export async function clearCache() {
         await Filesystem.deleteFile({ path: f.name, directory: Directory.Data })
       }
     }
+    cacheIndex.value = {}
+    await Preferences.set({ key: INDEX_KEY, value: '{}' })
+    if (view.value === 'cache') cacheEntries.value = []
   } catch {
     // ignore
   }
 }
+
+// --- FTP browsing ---
 
 export async function list(target = path.value) {
   loading.value = true
@@ -118,9 +173,13 @@ export async function list(target = path.value) {
     const res = await Ftp.list({ ...creds(), path: target })
     path.value = target
     entries.value = res.entries
+    view.value = 'ftp'
     saveCreds()
   } catch (e: unknown) {
     error.value = message(e)
+    // FTP unreachable: fall back to the offline cache
+    offlineNotice.value = 'Hors ligne, lecture du cache'
+    await showCache()
   } finally {
     loading.value = false
   }
@@ -137,10 +196,37 @@ export function goUp() {
   list(parent)
 }
 
-/** Returns a WebView-playable src for a track, downloading it only if the
- *  cached copy is missing. */
-async function ensureSrc(name: string): Promise<string> {
-  const remotePath = join(path.value, name)
+// --- Cache view ---
+
+export async function loadCache() {
+  const { files } = await Filesystem.readdir({ path: '', directory: Directory.Data })
+  cacheEntries.value = files
+    .filter((f) => f.type === 'file' && isAudio(f.name))
+    .map((f) => {
+      const meta = cacheIndex.value[f.name]
+      return {
+        localName: f.name,
+        display: meta?.name ?? f.name,
+        dir: meta?.dir ?? '—',
+        size: f.size ?? 0,
+      }
+    })
+    .sort((a, b) => a.dir.localeCompare(b.dir) || a.display.localeCompare(b.display))
+}
+
+export async function showCache() {
+  view.value = 'cache'
+  await loadCache()
+}
+
+export function showFtp() {
+  view.value = 'ftp'
+  offlineNotice.value = ''
+}
+
+// --- Playback ---
+
+async function ensureRemoteSrc(remotePath: string): Promise<string> {
   const localName = localNameFor(remotePath)
   try {
     await Filesystem.stat({ path: localName, directory: Directory.Data })
@@ -148,17 +234,23 @@ async function ensureSrc(name: string): Promise<string> {
     return Capacitor.convertFileSrc(uri)
   } catch {
     const { localPath } = await Ftp.download({ ...creds(), remotePath, localName })
+    await rememberCache(localName, remotePath)
     enforceCacheLimit()
     return Capacitor.convertFileSrc(localPath)
   }
 }
 
-async function load(name: string) {
+async function localSrc(localName: string): Promise<string> {
+  const { uri } = await Filesystem.getUri({ path: localName, directory: Directory.Data })
+  return Capacitor.convertFileSrc(uri)
+}
+
+async function load(track: Track) {
   downloading.value = true
   error.value = ''
-  currentName.value = name
+  currentName.value = track.display
   try {
-    currentSrc.value = await ensureSrc(name)
+    currentSrc.value = await track.resolve()
     isPlaying.value = true
   } catch (e: unknown) {
     error.value = message(e)
@@ -171,9 +263,22 @@ async function load(name: string) {
 export function play(name: string) {
   queue.value = entries.value
     .filter((e) => !e.isDirectory && isAudio(e.name))
-    .map((e) => e.name)
-  index.value = queue.value.indexOf(name)
-  load(name)
+    .map((e) => {
+      const remotePath = join(path.value, e.name)
+      return { id: e.name, display: e.name, resolve: () => ensureRemoteSrc(remotePath) }
+    })
+  index.value = queue.value.findIndex((t) => t.id === name)
+  if (index.value >= 0) load(queue.value[index.value])
+}
+
+export function playCache(localName: string) {
+  queue.value = cacheEntries.value.map((c) => ({
+    id: c.localName,
+    display: c.display,
+    resolve: () => localSrc(c.localName),
+  }))
+  index.value = queue.value.findIndex((t) => t.id === localName)
+  if (index.value >= 0) load(queue.value[index.value])
 }
 
 export function hasNext() {
