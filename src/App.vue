@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import HelloWorld from './components/HelloWorld.vue'
+import FtpTester from './components/FtpTester.vue'
 </script>
 
 <template>
-  <HelloWorld />
+  <FtpTester />
 </template>

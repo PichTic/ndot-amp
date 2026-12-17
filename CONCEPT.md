@@ -45,6 +45,14 @@ entièrement avant d'être joué (préchargement du suivant possible plus tard).
   le certificat de la Freebox ne correspondra jamais. `TrustManager` permissif
   obligatoire. Acceptable car serveur et réseau personnels. Choix conscient.
 - **Identifiants dans `preferences`** (local), jamais en dur dans le code.
+- **Canal de données en clair (PROT C)** : la Freebox exige que le canal de
+  données réutilise la session TLS du canal de contrôle (`require_ssl_reuse`),
+  ce que Commons Net ne sait pas faire sur Android (Conscrypt), d'où un
+  `426 Data channel closed` en `PROT P`. Choix : canal de contrôle chiffré
+  (identifiants protégés), canal de données en clair. Les listings et le
+  contenu des morceaux transitent non chiffrés ; sensibilité faible (musique
+  personnelle). L'alternative (forcer la réutilisation TLS par reflection) a
+  été écartée comme trop fragile sur Android.
 
 ## À vérifier aux sources au moment du module natif
 
