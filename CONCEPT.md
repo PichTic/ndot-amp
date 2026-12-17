@@ -1,0 +1,82 @@
+# ndot-amp, concept et décisions
+
+Lecteur de musique Android personnel. Récupère les morceaux depuis le serveur
+FTP d'une Freebox, les stocke en local sur le téléphone, et les joue dans un
+lecteur intégré au look Nothing Phone avec des clins d'œil Winamp.
+
+## Objectif
+
+Récupérer et écouter sa musique depuis un serveur FTP, sur son propre téléphone.
+Projet d'apprentissage, usage strictement personnel.
+
+## Pile technique (figée)
+
+| Rôle | Choix | Raison |
+|------|-------|--------|
+| UI | Vue 3 + Vite + TypeScript | Déjà maîtrisé ; typage plus sûr pour le pont Capacitor |
+| Empaquetage | Capacitor (Android) | App web dans une WebView, avec accès au natif |
+| Accès FTP | Module Kotlin natif + Apache Commons Net | Le web ne parle pas FTP ; Commons Net est la référence JVM |
+| Stockage local | `@capacitor/filesystem`, `Directory.Data` | Dossier privé de l'app, aucune permission requise |
+| Réglages / identifiants | `@capacitor/preferences` | Stockage clé-valeur local |
+| Lecture | `<audio>` + `Capacitor.convertFileSrc()` | Joue le fichier local téléchargé |
+
+Frontière nette : **tout écran = web (Vue)**, **tout accès réseau FTP = natif
+(Kotlin)**, reliés par le pont Capacitor. Le natif ne fait que `list` et
+`download` ; le JS gère tout le local.
+
+## Modèle de fonctionnement (figé)
+
+Télécharger → ranger dans le dossier privé de l'app → lire.
+Pas de lecture en flux, pas de serveur HTTP local. Un morceau se télécharge
+entièrement avant d'être joué (préchargement du suivant possible plus tard).
+
+## Serveur FTP (validé via FileZilla)
+
+- Protocole : **FTPES** (FTP sur TLS explicite).
+- Accès **distant**, par IP publique : `ftpes://freebox@88.166.xxx.xxx:21678/`.
+- Côté Kotlin : `FTPSClient(false)` (explicite), mode passif, et réglages NAT
+  (`setRemoteVerificationEnabled(false)` et gestion du passif derrière NAT).
+- Host et port **paramétrables** dans l'écran de réglages (l'IP publique est
+  probablement dynamique ; bascule possible vers le domaine `fbxos.fr`).
+
+## Choix de sécurité assumés
+
+- **Certificat TLS non vérifié** : la connexion se fait par IP publique, donc
+  le certificat de la Freebox ne correspondra jamais. `TrustManager` permissif
+  obligatoire. Acceptable car serveur et réseau personnels. Choix conscient.
+- **Identifiants dans `preferences`** (local), jamais en dur dans le code.
+
+## À vérifier aux sources au moment du module natif
+
+- Réglages passif / NAT dans Commons Net pour l'accès distant.
+- Réutilisation de la session TLS sur le canal de données (FileZilla y arrive,
+  donc c'est atteignable ; reproduire ses réglages).
+
+## Cible et déploiement (figé)
+
+- **Android uniquement** (Nothing Phone). Pas d'abstraction iOS.
+- Build sur le Mac → APK → `adb install` par USB : installation de référence,
+  nécessaire dès que le code natif change.
+- Rechargement à chaud en wifi (serveur Vite du Mac) : itération rapide sur
+  l'UI seule, sans reconstruire d'APK.
+
+## Versionnage
+
+Git local, sans dépôt distant.
+
+## Outillage (sur le Mac)
+
+- Node géré par `fnm`, épinglé à la **22** pour ce projet (`.node-version`).
+- JDK 17 (Temurin), Android SDK command-line tools dans
+  `/opt/homebrew/share/android-commandlinetools` (platform 34, build-tools 34).
+- `adb` déjà présent. `android/local.properties` pointe le SDK (non versionné).
+
+## Design
+
+Nothing Phone (matrice de points monochrome, accent rouge) avec clins d'œil
+Winamp (VU-mètre, titre défilant).
+
+## Premier livrable visé
+
+Squelette fonctionnel : lister un dossier FTP → télécharger un morceau → le
+jouer.
