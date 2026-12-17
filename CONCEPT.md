@@ -78,6 +78,10 @@ Git local, sans dépôt distant.
 - Android SDK command-line tools dans
   `/opt/homebrew/share/android-commandlinetools` (platform 34, build-tools 34).
 - `adb` déjà présent. `android/local.properties` pointe le SDK (non versionné).
+- **Icône / splash** : point rouge centré sur off-black `#0a0a0a`. Sources
+  générées par `scripts/gen-icons.mjs` (sharp), puis `@capacitor/assets generate
+  --android --iconBackgroundColor '#0a0a0a' ...`. Pour changer le design,
+  éditer le script et relancer ces deux commandes.
 - **Build Android sous JDK 21** (et non 17) : AGP 8.13 + compileSdk 36 et les
   plugins Capacitor compilent en source 21. Lancer Gradle sous un JDK 17 donne
   `invalid source release: 21`. Recommandé : installer `temurin@21` et exporter
