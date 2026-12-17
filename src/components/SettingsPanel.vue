@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { host, port, user, password, list, loading, clearCache } from '../ftp/store'
 
-const open = ref(true)
+const open = ref(false)
 const clearing = ref(false)
 
 function connect() {

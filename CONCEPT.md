@@ -78,6 +78,10 @@ Git local, sans dépôt distant.
 - Android SDK command-line tools dans
   `/opt/homebrew/share/android-commandlinetools` (platform 34, build-tools 34).
 - `adb` déjà présent. `android/local.properties` pointe le SDK (non versionné).
+- **Séquence de build OBLIGATOIRE** : `npm run build` → `npx cap sync android` →
+  `./gradlew assembleDebug` → `adb install`. Oublier `cap sync` produit un APK
+  avec un web périmé : les changements d'UI n'apparaissent pas sur le tél (piège
+  vécu, plusieurs itérations perdues).
 - **Icône / splash** : point rouge centré sur off-black `#0a0a0a`. Sources
   générées par `scripts/gen-icons.mjs` (sharp), puis `@capacitor/assets generate
   --android --iconBackgroundColor '#0a0a0a' ...`. Pour changer le design,

@@ -39,10 +39,12 @@ export const currentName = ref('')
 export const currentSrc = ref('')
 export const downloading = ref(false)
 export const isPlaying = ref(false)
+export const currentDir = ref('') // origin folder of the playing track
 
 interface Track {
   id: string
   display: string
+  dir: string
   resolve: () => Promise<string>
 }
 const queue = ref<Track[]>([])
@@ -228,6 +230,11 @@ export function showFtp() {
   offlineNotice.value = ''
 }
 
+/** Navigates the FTP browser back to the folder of the playing track. */
+export function goToCurrent() {
+  if (currentDir.value && currentDir.value !== '—') list(currentDir.value)
+}
+
 // --- Playback ---
 
 async function ensureRemoteSrc(remotePath: string): Promise<string> {
@@ -253,6 +260,7 @@ async function load(track: Track) {
   downloading.value = true
   error.value = ''
   currentName.value = track.display
+  currentDir.value = track.dir
   try {
     currentSrc.value = await track.resolve()
     isPlaying.value = true
@@ -269,7 +277,7 @@ export function play(name: string) {
     .filter((e) => !e.isDirectory && isAudio(e.name))
     .map((e) => {
       const remotePath = join(path.value, e.name)
-      return { id: e.name, display: e.name, resolve: () => ensureRemoteSrc(remotePath) }
+      return { id: e.name, display: e.name, dir: path.value, resolve: () => ensureRemoteSrc(remotePath) }
     })
   index.value = queue.value.findIndex((t) => t.id === name)
   if (index.value >= 0) load(queue.value[index.value])
@@ -279,6 +287,7 @@ export function playCache(localName: string) {
   queue.value = cacheEntries.value.map((c) => ({
     id: c.localName,
     display: c.display,
+    dir: c.dir,
     resolve: () => localSrc(c.localName),
   }))
   index.value = queue.value.findIndex((t) => t.id === localName)

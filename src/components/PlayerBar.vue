@@ -9,6 +9,7 @@ import {
   prev,
   hasNext,
   hasPrev,
+  goToCurrent,
 } from '../ftp/store'
 
 const audio = ref<HTMLAudioElement | null>(null)
@@ -36,8 +37,8 @@ async function measureTitle() {
 watch([currentName, downloading], measureTitle)
 
 // --- Real VU meter via Web Audio AnalyserNode ---
-const BARS = 7
-const bars = ref<number[]>(Array(BARS).fill(3))
+const vuCanvas = ref<HTMLCanvasElement | null>(null)
+let accent = ''
 let audioCtx: AudioContext | null = null
 let analyser: AnalyserNode | null = null
 let graphReady = false
@@ -52,7 +53,7 @@ function ensureGraph() {
   audioCtx = new Ctx()
   const source = audioCtx.createMediaElementSource(el)
   analyser = audioCtx.createAnalyser()
-  analyser.fftSize = 64
+  analyser.fftSize = 256
   source.connect(analyser)
   analyser.connect(audioCtx.destination)
   graphReady = true
@@ -60,14 +61,33 @@ function ensureGraph() {
 
 function loop() {
   raf = requestAnimationFrame(loop)
-  if (!analyser) return
+  const c = vuCanvas.value
+  if (!analyser || !c) return
+  const ctx = c.getContext('2d')
+  if (!ctx) return
+  if (!accent) {
+    accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#e60012'
+  }
+  const dpr = window.devicePixelRatio || 1
+  const cssW = c.clientWidth
+  const cssH = c.clientHeight
+  if (c.width !== Math.round(cssW * dpr) || c.height !== Math.round(cssH * dpr)) {
+    c.width = Math.round(cssW * dpr)
+    c.height = Math.round(cssH * dpr)
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  ctx.clearRect(0, 0, cssW, cssH)
+  ctx.fillStyle = accent
   const data = new Uint8Array(analyser.frequencyBinCount)
   analyser.getByteFrequencyData(data)
-  const step = Math.floor(data.length / BARS)
-  for (let i = 0; i < BARS; i++) {
-    let sum = 0
-    for (let j = 0; j < step; j++) sum += data[i * step + j]
-    bars.value[i] = 3 + (sum / step / 255) * 17
+  // Spread the useful (lower) bins across the full width; 1px bars, 1px gaps.
+  const usable = Math.min(data.length, 96)
+  const stepX = 2
+  const n = Math.floor(cssW / stepX)
+  for (let i = 0; i < n; i++) {
+    const bin = Math.floor((i / n) * usable)
+    const h = 2 + (data[bin] / 255) * (cssH - 2)
+    ctx.fillRect(i * stepX, cssH - h, 1, h)
   }
 }
 
@@ -128,21 +148,26 @@ function fmt(s: number) {
       @pause="isPlaying = false"
     />
 
-    <div class="vu">
-      <i v-for="(h, n) in bars" :key="n" :style="{ height: h + 'px' }" />
+    <canvas ref="vuCanvas" class="vu" />
+
+    <div class="top">
+      <button class="title-btn" title="Aller au dossier du morceau" @click="goToCurrent">
+        <span class="locate">⌖</span>
+        <span ref="titleBox" class="title">
+          <span
+            ref="titleInner"
+            class="title-inner"
+            :class="{ scroll: scrolling }"
+            :style="{ '--shift': shift + 'px', '--dur': durationMs + 'ms' }"
+          >
+            {{ downloading ? '⬇ ' + currentName : currentName }}
+          </span>
+        </span>
+      </button>
+      <span class="time">{{ fmt(currentTime) }} / {{ fmt(duration) }}</span>
     </div>
 
-    <div class="info">
-      <div ref="titleBox" class="title">
-        <span
-          ref="titleInner"
-          class="title-inner"
-          :class="{ scroll: scrolling }"
-          :style="{ '--shift': shift + 'px', '--dur': durationMs + 'ms' }"
-        >
-          {{ downloading ? '⬇ ' + currentName : currentName }}
-        </span>
-      </div>
+    <div class="bottom">
       <input
         class="seek"
         type="range"
@@ -152,13 +177,18 @@ function fmt(s: number) {
         step="1"
         @input="onSeek"
       />
-      <div class="time">{{ fmt(currentTime) }} / {{ fmt(duration) }}</div>
-    </div>
-
-    <div class="controls">
-      <button :disabled="!hasPrev()" @click="prev">⏮</button>
-      <button class="play" @click="toggle">{{ isPlaying ? '⏸' : '▶' }}</button>
-      <button :disabled="!hasNext()" @click="next">⏭</button>
+      <div class="controls">
+        <button :disabled="!hasPrev()" aria-label="Précédent" @click="prev">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M7 5h2v14H7z" /><path d="M20 5 9 12l11 7z" /></svg>
+        </button>
+        <button class="play" aria-label="Lecture/Pause" @click="toggle">
+          <svg v-if="isPlaying" class="ic" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></svg>
+          <svg v-else class="ic" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
+        </button>
+        <button :disabled="!hasNext()" aria-label="Suivant" @click="next">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M15 5h2v14h-2z" /><path d="M4 5l11 7-11 7z" /></svg>
+        </button>
+      </div>
     </div>
   </footer>
 </template>
@@ -166,28 +196,42 @@ function fmt(s: number) {
 <style scoped>
 .player {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-direction: column;
+  gap: 6px;
   padding: 10px 14px;
   border-top: 1px solid var(--accent);
   background: #101010;
 }
-.vu {
+
+/* Top row: title (with locate icon) + elapsed/total time */
+.top {
   display: flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 20px;
+  align-items: center;
+  gap: 10px;
 }
-.vu i {
-  width: 3px;
-  background: var(--accent);
-  transition: height 60ms linear;
-}
-.info {
+.title-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   flex: 1;
   min-width: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.locate {
+  flex-shrink: 0;
+  color: var(--accent);
+  font-size: 14px;
+  line-height: 1;
 }
 .title {
+  display: block;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
 }
 .title-inner {
@@ -211,28 +255,49 @@ function fmt(s: number) {
     transform: translateX(0);
   }
 }
-.seek {
-  width: 100%;
-  height: 3px;
-  margin: 6px 0;
-  accent-color: var(--accent);
-}
 .time {
+  flex-shrink: 0;
   font-size: 10px;
   color: var(--dim);
   letter-spacing: 1px;
 }
+
+/* Full-width VU meter band (canvas spectrum) across the top of the player */
+.vu {
+  display: block;
+  width: 100%;
+  height: 20px;
+}
+
+/* Bottom row: seek bar + controls */
+.bottom {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.seek {
+  flex: 1;
+  min-width: 0;
+  height: 3px;
+  accent-color: var(--accent);
+}
 .controls {
   display: flex;
   gap: 4px;
+  flex-shrink: 0;
 }
 .controls button {
-  padding: 8px;
+  display: flex;
+  padding: 7px;
   background: none;
   border: none;
   color: var(--fg);
-  font-size: 16px;
   cursor: pointer;
+}
+.controls .ic {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
 }
 .controls button:disabled {
   opacity: 0.3;
