@@ -78,6 +78,39 @@ async function saveCreds() {
   })
 }
 
+const CACHE_LIMIT_BYTES = 500 * 1024 * 1024 // 500 MB
+
+/** Deletes the oldest cached tracks until the cache is back under the limit. */
+async function enforceCacheLimit() {
+  try {
+    const { files } = await Filesystem.readdir({ path: '', directory: Directory.Data })
+    const items = files.filter((f) => f.type === 'file')
+    let total = items.reduce((s, f) => s + (f.size ?? 0), 0)
+    if (total <= CACHE_LIMIT_BYTES) return
+    const oldest = [...items].sort((a, b) => (a.mtime ?? 0) - (b.mtime ?? 0))
+    for (const f of oldest) {
+      if (total <= CACHE_LIMIT_BYTES) break
+      await Filesystem.deleteFile({ path: f.name, directory: Directory.Data })
+      total -= f.size ?? 0
+    }
+  } catch {
+    // best effort, never block playback on cache housekeeping
+  }
+}
+
+export async function clearCache() {
+  try {
+    const { files } = await Filesystem.readdir({ path: '', directory: Directory.Data })
+    for (const f of files) {
+      if (f.type === 'file') {
+        await Filesystem.deleteFile({ path: f.name, directory: Directory.Data })
+      }
+    }
+  } catch {
+    // ignore
+  }
+}
+
 export async function list(target = path.value) {
   loading.value = true
   error.value = ''
@@ -115,6 +148,7 @@ async function ensureSrc(name: string): Promise<string> {
     return Capacitor.convertFileSrc(uri)
   } catch {
     const { localPath } = await Ftp.download({ ...creds(), remotePath, localName })
+    enforceCacheLimit()
     return Capacitor.convertFileSrc(localPath)
   }
 }

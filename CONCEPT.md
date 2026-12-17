@@ -112,14 +112,13 @@ enchaînement automatique du dossier, persistance des identifiants, habillage
 Nothing + accents Winamp. Logique dans `src/ftp/store.ts` ; UI en trois
 composants (`SettingsPanel`, `FileBrowser`, `PlayerBar`).
 
+Polish livré ensuite : titre défilant à vitesse constante, VU-mètre réel
+(Web Audio `AnalyserNode`), purge du cache (limite 500 Mo + bouton « vider »),
+police à matrice de points **Doto** (sous-ensemble latin embarqué, OFL).
+
 ## Limitations connues (dette assumée)
 
-- **Cache jamais purgé** : les morceaux téléchargés s'accumulent dans le dossier
-  privé sans quota ni nettoyage.
-- **Titre non défilant** : ellipsis pour l'instant, le défilement « marquee »
-  du NIT reste à faire.
-- **VU-mètre décoratif** : animation CSS non liée au signal audio réel.
-- **Police** : monospace système, pas une vraie police dot-matrix (il faudrait
-  en embarquer une).
 - **Aucun test automatisé** : validation manuelle sur appareil uniquement.
 - **FTP sans état** : une reconnexion FTPES par action (latence légère assumée).
+- **Limite de cache fixe** (500 Mo, purge des plus anciens), non réglable depuis
+  l'UI.

@@ -1,10 +1,18 @@
+@font-face {
+  font-family: 'Doto';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./assets/fonts/doto-latin.woff2') format('woff2');
+}
+
 :root {
   --bg: #0a0a0a;
   --fg: #ededed;
   --dim: #8a8a8a;
   --line: #222;
   --accent: #e60012;
-  --mono: 'SFMono-Regular', ui-monospace, 'DejaVu Sans Mono', 'Courier New', monospace;
+  --mono: 'Doto', 'SFMono-Regular', ui-monospace, 'Courier New', monospace;
 }
 
 * {
