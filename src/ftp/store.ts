@@ -62,10 +62,26 @@ function join(dir: string, name: string) {
   return (dir.endsWith('/') ? dir : dir + '/') + name
 }
 
-/** Cache file name: full remote path flattened, so same-named tracks in
- *  different folders don't collide. */
+/** 64-bit hex hash of a string (two djb2 passes with different seeds). */
+function hash64(s: string) {
+  let h1 = 5381
+  let h2 = 52711
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i)
+    h1 = (Math.imul(h1, 33) ^ c) >>> 0
+    h2 = (Math.imul(h2, 33) ^ c) >>> 0
+  }
+  return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0')
+}
+
+/** Cache file name: a short hash of the full remote path (keeps the extension
+ *  for playback). Hashing avoids ENAMETOOLONG on deep paths with long track
+ *  names, while staying unique per remote path. */
 function localNameFor(remotePath: string) {
-  return remotePath.replace(/^\/+/, '').replace(/\//g, '_')
+  const slash = remotePath.lastIndexOf('/')
+  const dot = remotePath.lastIndexOf('.')
+  const ext = dot > slash ? remotePath.slice(dot) : ''
+  return hash64(remotePath) + ext
 }
 
 function message(e: unknown) {
@@ -233,6 +249,33 @@ export function showFtp() {
 /** Navigates the FTP browser back to the folder of the playing track. */
 export function goToCurrent() {
   if (currentDir.value && currentDir.value !== '—') list(currentDir.value)
+}
+
+// --- Bulk caching of the current folder (for offline use) ---
+
+export const caching = ref(false)
+export const cacheProgress = ref({ done: 0, total: 0 })
+
+/** Downloads every audio file of the current folder into the cache, one by one
+ *  (reuses the per-file download; free progress, at the cost of one FTPES
+ *  reconnection per file). */
+export async function cacheCurrentFolder() {
+  if (caching.value) return
+  const tracks = entries.value.filter((e) => !e.isDirectory && isAudio(e.name))
+  if (!tracks.length) return
+  caching.value = true
+  cacheProgress.value = { done: 0, total: tracks.length }
+  error.value = ''
+  try {
+    for (const e of tracks) {
+      await ensureRemoteSrc(join(path.value, e.name))
+      cacheProgress.value.done++
+    }
+  } catch (err: unknown) {
+    error.value = message(err)
+  } finally {
+    caching.value = false
+  }
 }
 
 // --- Playback ---

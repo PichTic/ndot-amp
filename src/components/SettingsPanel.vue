@@ -1,19 +1,12 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { host, port, user, password, list, loading, clearCache } from '../ftp/store'
+import { host, port, user, password, list, loading } from '../ftp/store'
 
 const open = ref(false)
-const clearing = ref(false)
 
 function connect() {
   open.value = false
   list('/')
-}
-
-async function onClearCache() {
-  clearing.value = true
-  await clearCache()
-  clearing.value = false
 }
 </script>
 
@@ -29,9 +22,6 @@ async function onClearCache() {
       <label>Utilisateur <input v-model="user" autocapitalize="off" /></label>
       <label>Mot de passe <input v-model="password" type="password" /></label>
       <button class="connect" :disabled="loading" @click="connect">CONNECTER</button>
-      <button class="clear" :disabled="clearing" @click="onClearCache">
-        {{ clearing ? 'NETTOYAGE…' : 'VIDER LE CACHE' }}
-      </button>
     </div>
   </section>
 </template>
@@ -83,17 +73,6 @@ input {
   cursor: pointer;
 }
 .connect:disabled {
-  opacity: 0.4;
-}
-.clear {
-  padding: 10px;
-  background: none;
-  border: 1px solid var(--line);
-  color: var(--dim);
-  letter-spacing: 2px;
-  cursor: pointer;
-}
-.clear:disabled {
   opacity: 0.4;
 }
 </style>

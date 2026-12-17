@@ -127,6 +127,20 @@ d'origine, jouable sans réseau. Source de vérité = le cache réel
 l'affichage (vrai nom + dossier), donc il ne peut jamais casser la lecture. La
 lecture est unifiée via des `Track` porteurs d'un `resolve()` (distant ou
 local), ce qui évite de dupliquer la logique du player entre les deux modes.
+Un bouton « vider le cache » vit en bas de cette vue (pas dans les réglages FTP).
+
+**Mise en cache d'un dossier** : un bouton dans la barre du navigateur télécharge
+tous les morceaux du dossier courant (non récursif) pour l'hors-ligne, avec un
+compteur de progression. Implémenté par une simple boucle JS sur le `download`
+par fichier (progression gratuite, au prix d'une reconnexion FTPES par fichier) ;
+le batch natif Kotlin a été écarté tant que ce n'est pas trop lent (KISS/YAGNI).
+
+**Nommage du cache** : chaque fichier est nommé par un **hash du chemin distant**
+(+ extension conservée pour la lecture), et non par le chemin aplati. Raison :
+une arborescence profonde avec des titres à rallonge dépassait la limite de 255
+octets du système de fichiers (`ENAMETOOLONG`). Le hash borne la longueur ;
+l'index garde le vrai nom. Changer cette règle orpheline les fichiers déjà en
+cache (re-téléchargés une fois, anciens nettoyables via « vider le cache »).
 
 Polish livré ensuite : titre défilant à vitesse constante, VU-mètre réel
 (Web Audio `AnalyserNode`), purge du cache (limite 500 Mo + bouton « vider »),

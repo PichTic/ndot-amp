@@ -1,6 +1,14 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { cacheEntries, playCache, currentName, offlineNotice, type CacheItem } from '../ftp/store'
+import { computed, ref } from 'vue'
+import { cacheEntries, playCache, currentName, offlineNotice, clearCache, type CacheItem } from '../ftp/store'
+
+const clearing = ref(false)
+
+async function onClearCache() {
+  clearing.value = true
+  await clearCache()
+  clearing.value = false
+}
 
 const groups = computed(() => {
   const map = new Map<string, CacheItem[]>()
@@ -34,6 +42,10 @@ function fmtSize(b: number) {
         </li>
       </ul>
     </div>
+
+    <button v-if="cacheEntries.length" class="clear" :disabled="clearing" @click="onClearCache">
+      {{ clearing ? 'NETTOYAGE…' : 'VIDER LE CACHE' }}
+    </button>
   </section>
 </template>
 
@@ -96,5 +108,19 @@ li.playing .row {
 .sz {
   color: var(--dim);
   font-size: 10px;
+}
+.clear {
+  display: block;
+  margin: 20px 16px;
+  padding: 12px;
+  width: calc(100% - 32px);
+  background: none;
+  border: 1px solid var(--line);
+  color: var(--dim);
+  letter-spacing: 2px;
+  cursor: pointer;
+}
+.clear:disabled {
+  opacity: 0.4;
 }
 </style>

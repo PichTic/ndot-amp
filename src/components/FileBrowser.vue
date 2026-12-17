@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import {
   path,
   entries,
@@ -9,7 +10,12 @@ import {
   play,
   isAudio,
   currentName,
+  caching,
+  cacheProgress,
+  cacheCurrentFolder,
 } from '../ftp/store'
+
+const hasTracks = computed(() => entries.value.some((e) => !e.isDirectory && isAudio(e.name)))
 </script>
 
 <template>
@@ -17,6 +23,19 @@ import {
     <div class="bar">
       <button class="up" :disabled="path === '/' || loading" @click="goUp">↑</button>
       <span class="path">{{ path }}</span>
+      <button
+        v-if="hasTracks"
+        class="dl"
+        :disabled="caching"
+        title="Mettre le dossier en cache"
+        @click="cacheCurrentFolder"
+      >
+        <span v-if="caching">{{ cacheProgress.done }}/{{ cacheProgress.total }}</span>
+        <svg v-else class="dl-ic" viewBox="0 0 24 24">
+          <path d="M11 3h2v8h3l-4 5-4-5h3z" />
+          <path d="M5 19h14v2H5z" />
+        </svg>
+      </button>
     </div>
 
     <p v-if="error" class="error">⚠ {{ error }}</p>
@@ -54,6 +73,7 @@ import {
   border-bottom: 1px solid var(--line);
 }
 .up {
+  flex-shrink: 0;
   padding: 6px 12px;
   background: #141414;
   border: 1px solid var(--line);
@@ -64,6 +84,8 @@ import {
   opacity: 0.3;
 }
 .path {
+  flex: 1;
+  min-width: 0;
   font-size: 12px;
   color: var(--dim);
   overflow: hidden;
@@ -71,6 +93,29 @@ import {
   white-space: nowrap;
   direction: rtl;
   text-align: left;
+}
+.dl {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 42px;
+  min-height: 32px;
+  padding: 6px 10px;
+  background: #141414;
+  border: 1px solid var(--line);
+  color: var(--accent);
+  font-size: 12px;
+  cursor: pointer;
+}
+.dl-ic {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+.dl:disabled {
+  color: var(--dim);
+  cursor: default;
 }
 .error {
   margin: 10px 16px;
@@ -106,10 +151,13 @@ li.playing .row {
   cursor: default;
 }
 .ic {
+  flex-shrink: 0;
   width: 14px;
   color: var(--dim);
 }
 .nm {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
