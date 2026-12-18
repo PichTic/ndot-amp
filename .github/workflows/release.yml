@@ -1,0 +1,66 @@
+name: Release
+
+# Push a tag like v1.0.1 → builds the signed release APK and attaches it
+# to a GitHub Release automatically.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Build web bundle
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+
+      - name: Restore signing keystore from secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/release.jks
+          cat > android/keystore.properties <<EOF
+          storeFile=release.jks
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEYSTORE_PASSWORD
+          EOF
+
+      - name: Build signed release APK
+        run: ./gradlew assembleRelease
+        working-directory: android
+
+      - name: Rename APK with the tag version
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          cp android/app/build/outputs/apk/release/app-release.apk "ndot-amp-${VERSION}.apk"
+
+      - name: Publish the Release with the APK
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ndot-amp-*.apk
+          body: |
+            Télécharger le fichier `.apk` ci-dessous, l'ouvrir sur le téléphone,
+            autoriser l'installation depuis « sources inconnues », puis renseigner
+            les identifiants FTP dans les réglages de l'app.
