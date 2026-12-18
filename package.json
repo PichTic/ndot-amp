@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "vue-tsc --noEmit"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",
@@ -24,6 +27,7 @@
     "sharp": "^0.35.6",
     "typescript": "~6.0.3",
     "vite": "^8.4.3",
+    "vitest": "^5.1.2",
     "vue-tsc": "^3.4.1"
   }
 }
