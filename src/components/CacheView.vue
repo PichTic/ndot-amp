@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { cacheEntries, playCache, currentName, offlineNotice, clearCache, type CacheItem } from '../ftp/store'
+import {
+  cacheEntries,
+  playCache,
+  deleteCached,
+  currentName,
+  offlineNotice,
+  clearCache,
+  type CacheItem,
+} from '../ftp/store'
 
 const clearing = ref(false)
 
@@ -20,6 +28,8 @@ const groups = computed(() => {
   return [...map.entries()].map(([dir, items]) => ({ dir, items }))
 })
 
+const totalSize = computed(() => cacheEntries.value.reduce((s, c) => s + c.size, 0))
+
 function fmtSize(b: number) {
   return b > 1e6 ? (b / 1e6).toFixed(1) + ' Mo' : Math.round(b / 1e3) + ' Ko'
 }
@@ -30,6 +40,10 @@ function fmtSize(b: number) {
     <p v-if="offlineNotice" class="notice">⚠ {{ offlineNotice }}</p>
     <p v-if="!cacheEntries.length" class="empty">Cache vide, rien à lire hors ligne.</p>
 
+    <div v-if="cacheEntries.length" class="total">
+      {{ cacheEntries.length }} morceau(x) · {{ fmtSize(totalSize) }}
+    </div>
+
     <div v-for="g in groups" :key="g.dir" class="group">
       <div class="dir">{{ g.dir }}</div>
       <ul>
@@ -38,6 +52,11 @@ function fmtSize(b: number) {
             <span class="ic">♪</span>
             <span class="nm">{{ it.display }}</span>
             <small class="sz">{{ fmtSize(it.size) }}</small>
+          </button>
+          <button class="del" aria-label="Supprimer du cache" @click="deleteCached(it.localName)">
+            <svg class="del-ic" viewBox="0 0 24 24">
+              <path d="M9 3h6l1 2h4v2H4V5h4zM6 9h12l-1 11H7z" />
+            </svg>
           </button>
         </li>
       </ul>
@@ -60,6 +79,13 @@ function fmtSize(b: number) {
   color: var(--dim);
   text-align: center;
 }
+.total {
+  padding: 10px 16px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--dim);
+  border-bottom: 1px solid var(--line);
+}
 .dir {
   padding: 10px 16px 4px;
   font-size: 11px;
@@ -77,6 +103,8 @@ ul {
   padding: 0;
 }
 li {
+  display: flex;
+  align-items: center;
   border-bottom: 1px solid var(--line);
 }
 li.playing .row {
@@ -86,14 +114,29 @@ li.playing .row {
   display: flex;
   align-items: center;
   gap: 12px;
-  width: 100%;
-  padding: 12px 16px;
+  flex: 1;
+  min-width: 0;
+  padding: 12px 0 12px 16px;
   background: none;
   border: none;
   color: var(--fg);
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+.del {
+  flex-shrink: 0;
+  display: flex;
+  padding: 12px 16px;
+  background: none;
+  border: none;
+  color: var(--dim);
+  cursor: pointer;
+}
+.del-ic {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
 }
 .ic {
   width: 14px;

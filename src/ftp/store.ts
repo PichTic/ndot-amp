@@ -230,6 +230,18 @@ export async function clearCache() {
   }
 }
 
+/** Deletes a single cached track (file + index entry) and refreshes the view. */
+export async function deleteCached(localName: string) {
+  try {
+    await Filesystem.deleteFile({ path: localName, directory: Directory.Data })
+  } catch {
+    // file may already be gone; drop the index entry anyway
+  }
+  delete cacheIndex.value[localName]
+  await persistIndex()
+  cacheEntries.value = cacheEntries.value.filter((c) => c.localName !== localName)
+}
+
 // --- FTP browsing ---
 
 export async function list(target = path.value) {
@@ -369,35 +381,40 @@ async function load(track: Track) {
   }
 }
 
+/** Sets the queue, selects the track with the given id, and starts playback. */
+function startQueue(tracks: Track[], id: string) {
+  queue.value = tracks
+  index.value = tracks.findIndex((t) => t.id === id)
+  if (index.value >= 0) load(tracks[index.value])
+}
+
 export function play(name: string) {
-  queue.value = entries.value
+  const tracks = entries.value
     .filter((e) => !e.isDirectory && isAudio(e.name))
-    .map((e) => {
+    .map((e): Track => {
       const remotePath = join(path.value, e.name)
       return {
         id: e.name,
         display: e.name,
         dir: path.value,
-        kind: 'remote' as const,
+        kind: 'remote',
         ref: remotePath,
         resolve: () => ensureRemoteSrc(remotePath),
       }
     })
-  index.value = queue.value.findIndex((t) => t.id === name)
-  if (index.value >= 0) load(queue.value[index.value])
+  startQueue(tracks, name)
 }
 
 export function playCache(localName: string) {
-  queue.value = cacheEntries.value.map((c) => ({
+  const tracks = cacheEntries.value.map((c): Track => ({
     id: c.localName,
     display: c.display,
     dir: c.dir,
-    kind: 'cache' as const,
+    kind: 'cache',
     ref: c.localName,
     resolve: () => localSrc(c.localName),
   }))
-  index.value = queue.value.findIndex((t) => t.id === localName)
-  if (index.value >= 0) load(queue.value[index.value])
+  startQueue(tracks, localName)
 }
 
 export function hasNext() {

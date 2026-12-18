@@ -128,6 +128,8 @@ l'affichage (vrai nom + dossier), donc il ne peut jamais casser la lecture. La
 lecture est unifiée via des `Track` porteurs d'un `resolve()` (distant ou
 local), ce qui évite de dupliquer la logique du player entre les deux modes.
 Un bouton « vider le cache » vit en bas de cette vue (pas dans les réglages FTP).
+La vue affiche aussi la **taille totale** du cache et permet la **suppression
+sélective** d'un morceau (`deleteCached` : fichier + entrée d'index).
 
 **Mise en cache d'un dossier** : un bouton dans la barre du navigateur télécharge
 tous les morceaux du dossier courant (non récursif) pour l'hors-ligne, avec un

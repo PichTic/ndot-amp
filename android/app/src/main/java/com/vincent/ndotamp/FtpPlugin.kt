@@ -10,6 +10,8 @@ import org.apache.commons.net.ftp.FTP
 import org.apache.commons.net.ftp.FTPReply
 import org.apache.commons.net.ftp.FTPSClient
 import org.apache.commons.net.util.TrustManagerUtils
+import java.io.File
+import java.io.FileOutputStream
 
 /**
  * Stateless FTPES bridge: every call opens its own connection, does its work,
@@ -67,13 +69,14 @@ class FtpPlugin : Plugin() {
         }
     }
 
-    @PluginMethod
-    fun probe(call: PluginCall) {
+    /** Runs [work] on a fresh FTPES connection off the main thread, resolving the
+     *  call with its result and always closing the connection. */
+    private fun runFtp(call: PluginCall, work: (FTPSClient) -> JSObject) {
         Thread {
             var ftp: FTPSClient? = null
             try {
                 ftp = openClient(call)
-                call.resolve(JSObject().put("ok", true))
+                call.resolve(work(ftp))
             } catch (e: Exception) {
                 call.reject(e.message ?: "Erreur FTP", e)
             } finally {
@@ -83,28 +86,25 @@ class FtpPlugin : Plugin() {
     }
 
     @PluginMethod
+    fun probe(call: PluginCall) {
+        runFtp(call) { JSObject().put("ok", true) }
+    }
+
+    @PluginMethod
     fun list(call: PluginCall) {
         val path = call.getString("path") ?: "/"
-        Thread {
-            var ftp: FTPSClient? = null
-            try {
-                ftp = openClient(call)
-                val entries = JSArray()
-                for (f in ftp.listFiles(path)) {
-                    entries.put(
-                        JSObject()
-                            .put("name", f.name)
-                            .put("isDirectory", f.isDirectory)
-                            .put("size", f.size)
-                    )
-                }
-                call.resolve(JSObject().put("entries", entries))
-            } catch (e: Exception) {
-                call.reject(e.message ?: "Erreur FTP", e)
-            } finally {
-                closeQuietly(ftp)
+        runFtp(call) { ftp ->
+            val entries = JSArray()
+            for (f in ftp.listFiles(path)) {
+                entries.put(
+                    JSObject()
+                        .put("name", f.name)
+                        .put("isDirectory", f.isDirectory)
+                        .put("size", f.size)
+                )
             }
-        }.start()
+            JSObject().put("entries", entries)
+        }
     }
 
     @PluginMethod
@@ -113,22 +113,19 @@ class FtpPlugin : Plugin() {
             ?: run { call.reject("remotePath manquant"); return }
         val localName = call.getString("localName")
             ?: run { call.reject("localName manquant"); return }
-        Thread {
-            var ftp: FTPSClient? = null
+        runFtp(call) { ftp ->
+            val outFile = File(context.filesDir, localName)
             try {
-                ftp = openClient(call)
-                val outFile = java.io.File(context.filesDir, localName)
-                java.io.FileOutputStream(outFile).use { out ->
-                    if (!ftp!!.retrieveFile(remotePath, out)) {
-                        throw IllegalStateException("Téléchargement échoué (code ${ftp!!.replyCode})")
+                FileOutputStream(outFile).use { out ->
+                    if (!ftp.retrieveFile(remotePath, out)) {
+                        throw IllegalStateException("Téléchargement échoué (code ${ftp.replyCode})")
                     }
                 }
-                call.resolve(JSObject().put("localPath", outFile.absolutePath))
             } catch (e: Exception) {
-                call.reject(e.message ?: "Erreur FTP", e)
-            } finally {
-                closeQuietly(ftp)
+                outFile.delete() // don't leave a partial/empty file in the cache
+                throw e
             }
-        }.start()
+            JSObject().put("localPath", outFile.absolutePath)
+        }
     }
 }
