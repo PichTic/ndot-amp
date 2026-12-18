@@ -1,4 +1,4 @@
-package com.vincent.ndotamp;
+package com.pichtic.ndotamp;
 
 import android.os.Bundle;
 

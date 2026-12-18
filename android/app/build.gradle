@@ -11,10 +11,10 @@ if (hasKeystore) {
 }
 
 android {
-    namespace = "com.vincent.ndotamp"
+    namespace = "com.pichtic.ndotamp"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.vincent.ndotamp"
+        applicationId "com.pichtic.ndotamp"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

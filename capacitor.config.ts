@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.vincent.ndotamp',
+  appId: 'com.pichtic.ndotamp',
   appName: 'ndot-amp',
   webDir: 'dist'
 };

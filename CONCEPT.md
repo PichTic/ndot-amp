@@ -70,7 +70,7 @@ entièrement avant d'être joué (préchargement du suivant possible plus tard).
 
 ## Versionnage et distribution
 
-Dépôt **privé** `github.com/PichTic/ndot-amp` (identité pseudonyme PichTic,
+Dépôt **public** `github.com/PichTic/ndot-amp` (identité pseudonyme PichTic,
 e-mail no-reply, historique réécrit). Distribution par **Release GitHub** avec
 APK signé ; une CI (`ci.yml`) et une release automatique sur tag (`release.yml`)
 sont en place. Détails techniques dans `STACK.md`. Bascule publique possible plus

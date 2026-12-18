@@ -1,4 +1,4 @@
-package com.vincent.ndotamp
+package com.pichtic.ndotamp
 
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject

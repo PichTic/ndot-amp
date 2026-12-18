@@ -27,7 +27,7 @@ par le pont Capacitor.
 
 - Logique centralisée dans `src/ftp/store.ts` (singleton de refs Vue, pas de Pinia).
 - Composants : `SettingsPanel`, `FileBrowser`, `CacheView`, `PlayerBar`.
-- Module natif : `android/app/src/main/java/com/vincent/ndotamp/FtpPlugin.kt`
+- Module natif : `android/app/src/main/java/com/pichtic/ndotamp/FtpPlugin.kt`
   expose `probe` / `list` / `download`. **Sans état** : une connexion FTPES par appel.
 - Modèle : télécharger → dossier privé app → lire. Pas de flux.
 
@@ -112,9 +112,9 @@ Point rouge sur off-black `#0a0a0a`. Régénération : éditer `scripts/gen-icon
 
 ## Versionnage
 
-Dépôt **privé** `github.com/PichTic/ndot-amp`. Historique réécrit sous l'identité
-pseudonyme `PichTic` + e-mail no-reply. Vincent gère les commits lui-même.
-Première version distribuée : Release **v1.0.0** (APK signé).
+Dépôt **public** `github.com/PichTic/ndot-amp`. Historique réécrit sous l'identité
+pseudonyme `PichTic` + e-mail no-reply. Première version distribuée : Release
+**v1.0.0** (APK signé).
 
 ## À faire plus tard (voir backlog en mémoire)
 
