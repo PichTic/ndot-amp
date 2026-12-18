@@ -13,8 +13,8 @@ const CACHE_LIMIT_BYTES = 500 * 1024 * 1024 // 500 MB
 
 // Connection settings (persisted)
 export const host = ref('')
-export const port = ref(21678)
-export const user = ref('freebox')
+export const port = ref(21)
+export const user = ref('freebox') // standard Freebox FTP login, same for every box
 export const password = ref('')
 
 // View: online FTP browsing vs offline cache

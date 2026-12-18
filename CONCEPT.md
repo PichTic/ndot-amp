@@ -33,7 +33,7 @@ entièrement avant d'être joué (préchargement du suivant possible plus tard).
 ## Serveur FTP (validé via FileZilla)
 
 - Protocole : **FTPES** (FTP sur TLS explicite).
-- Accès **distant**, par IP publique : `ftpes://freebox@88.166.xxx.xxx:21678/`.
+- Accès **distant**, par IP publique : `ftpes://freebox@<ip-publique>:<port>/`.
 - Côté Kotlin : `FTPSClient(false)` (explicite), mode passif, et réglages NAT
   (`setRemoteVerificationEnabled(false)` et gestion du passif derrière NAT).
 - Host et port **paramétrables** dans l'écran de réglages (l'IP publique est

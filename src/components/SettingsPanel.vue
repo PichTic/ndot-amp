@@ -17,7 +17,7 @@ function connect() {
       <span>{{ open ? '▾' : '▸' }}</span>
     </button>
     <div v-if="open" class="body">
-      <label>Hôte <input v-model="host" placeholder="88.166.x.x" autocapitalize="off" /></label>
+      <label>Hôte <input v-model="host" placeholder="adresse ou IP du serveur" autocapitalize="off" /></label>
       <label>Port <input v-model.number="port" type="number" /></label>
       <label>Utilisateur <input v-model="user" autocapitalize="off" /></label>
       <label>Mot de passe <input v-model="password" type="password" /></label>
