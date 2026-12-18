@@ -37,6 +37,29 @@ hors-ligne. Design inspiré du Nothing Phone, clins d'œil Winamp.
 > Les identifiants ne sont stockés que sur le téléphone ; ils ne sont pas
 > inclus dans l'application.
 
+## Sécurité (compromis assumés)
+
+Cette app vise **un cas précis** : un seul utilisateur, son propre serveur
+FTPES de Freebox, atteint par son IP publique. Plusieurs choix s'y adaptent et
+**ne conviendraient pas à un client FTP générique** :
+
+- **Certificat TLS non vérifié** (`accept-all`). Comme le serveur est joint par
+  IP, le certificat ne correspond jamais à un nom d'hôte ; la vérification est
+  donc désactivée. Contrepartie : pas de protection contre un intercepteur sur
+  le canal de contrôle. Acceptable sur son propre serveur et son propre réseau,
+  pas en client grand public.
+- **Canal de données en clair (`PROT C`)**. La Freebox exige la réutilisation de
+  la session TLS sur le canal de données, ce que la bibliothèque FTP utilisée ne
+  sait pas faire sur Android. Les listings et le contenu des morceaux
+  transitent donc non chiffrés. Acceptable pour de la musique personnelle, pas
+  pour des données sensibles. Les **identifiants**, eux, restent protégés : le
+  canal de contrôle (login) est chiffré.
+- **Identifiants stockés localement** (Capacitor Preferences, non chiffré),
+  saisis sur chaque appareil et **jamais inclus dans l'APK**.
+
+En clair : ces compromis sont volontaires pour un usage mono-utilisateur
+auto-hébergé. Ne réutilisez pas le code FTP tel quel pour autre chose.
+
 ## Développement
 
 Voir [`STACK.md`](STACK.md) (mémo technique) et [`CONCEPT.md`](CONCEPT.md)
