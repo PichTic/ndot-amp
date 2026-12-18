@@ -115,11 +115,3 @@ Point rouge sur off-black `#0a0a0a`. Régénération : éditer `scripts/gen-icon
 Dépôt **public** `github.com/PichTic/ndot-amp`. Historique réécrit sous l'identité
 pseudonyme `PichTic` + e-mail no-reply. Première version distribuée : Release
 **v1.0.0** (APK signé).
-
-## À faire plus tard (voir backlog en mémoire)
-
-Gestes du passage en public (badge release, social preview, épingler), recherche,
-épingler un album au cache, détection réseau propre, contrôles média natifs
-(dépriorisé), découpage de `store.ts` (tests d'abord). Côté serveur : compte FTP
-dédié lecture seule + durcissement (Freebox du père). Écartés : pochettes
-d'album, tags ID3, shuffle/repeat.
