@@ -77,6 +77,28 @@ export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
 export JAVA_HOME=<JDK 21>   # ex. le JDK 21 Temurin, ou temurin@21 via brew
 ```
 
+## Tests
+
+- `npm run test` (Vitest) couvre les **fonctions pures** de `src/ftp/paths.ts`
+  (chemins, hash du nom de cache, détection audio). Le reste (store couplé à
+  Capacitor, composants, FTP natif) n'est **pas** testé, choix assumé.
+
+## CI/CD et release (GitHub)
+
+- **CI** (`.github/workflows/ci.yml`) sur push/PR : job `check`
+  (typecheck + test + build web) et job `android` (`assembleDebug`).
+- **Release auto** (`.github/workflows/release.yml`) : pousser un tag `vX.Y.Z`
+  → build de l'**APK release signé** et publication d'une Release GitHub avec
+  l'APK attaché (`ndot-amp-X.Y.Z.apk`).
+- **Signature** : pilotée par `android/keystore.properties` (gitignoré) en local ;
+  en CI, reconstruite depuis les secrets Actions `KEYSTORE_BASE64`,
+  `KEYSTORE_PASSWORD`, `KEY_ALIAS`. Le keystore `~/ndot-amp-release.jks` et son
+  mot de passe sont **hors dépôt** et irremplaçables (à sauvegarder).
+- **Publier une mise à jour** : bumper `versionCode`/`versionName` dans
+  `android/app/build.gradle`, committer, puis `git tag vX.Y.Z && git push --tags`.
+- **Dependabot** actif. Contraintes connues : `android-actions/setup-android`
+  doit être **v4** (v3 casse sur le runner) ; `setup-java@v4` déprécié (→ v5).
+
 ## Barres système (bord à bord)
 
 Android 16 impose le edge-to-edge. Rendu fondu : `styles.xml` (barres
@@ -90,10 +112,14 @@ Point rouge sur off-black `#0a0a0a`. Régénération : éditer `scripts/gen-icon
 
 ## Versionnage
 
-Git local, sans dépôt distant. Vincent gère les commits lui-même.
+Dépôt **privé** `github.com/PichTic/ndot-amp`. Historique réécrit sous l'identité
+pseudonyme `PichTic` + e-mail no-reply. Vincent gère les commits lui-même.
+Première version distribuée : Release **v1.0.0** (APK signé).
 
 ## À faire plus tard (voir backlog en mémoire)
 
-Distribution famille (APK release signé + versionnage), recherche, gestion du
-cache (taille / épingler), détection réseau propre, contrôles média natifs
-(dépriorisé). Écartés : pochettes d'album, tags ID3, shuffle/repeat.
+Gestes du passage en public (badge release, social preview, épingler), recherche,
+épingler un album au cache, détection réseau propre, contrôles média natifs
+(dépriorisé), découpage de `store.ts` (tests d'abord). Côté serveur : compte FTP
+dédié lecture seule + durcissement (Freebox du père). Écartés : pochettes
+d'album, tags ID3, shuffle/repeat.

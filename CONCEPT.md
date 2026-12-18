@@ -68,9 +68,13 @@ entièrement avant d'être joué (préchargement du suivant possible plus tard).
 - Rechargement à chaud en wifi (serveur Vite du Mac) : itération rapide sur
   l'UI seule, sans reconstruire d'APK.
 
-## Versionnage
+## Versionnage et distribution
 
-Git local, sans dépôt distant.
+Dépôt **privé** `github.com/PichTic/ndot-amp` (identité pseudonyme PichTic,
+e-mail no-reply, historique réécrit). Distribution par **Release GitHub** avec
+APK signé ; une CI (`ci.yml`) et une release automatique sur tag (`release.yml`)
+sont en place. Détails techniques dans `STACK.md`. Bascule publique possible plus
+tard (gestes listés dans le backlog).
 
 ## Outillage (sur le Mac)
 
