@@ -5,6 +5,12 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # Capacitor CLI 9 requires migrating the android/ platform scaffolding
+      # (cdvPluginPostBuildExtras), which would clobber our hand-wired Gradle.
+      # The CLI is a build-only tool; staying on 8.x is fine.
+      - dependency-name: "@capacitor/cli"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: gradle
     directory: /android/app
