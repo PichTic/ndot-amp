@@ -7,7 +7,7 @@ lecteur intégré au look Nothing Phone avec des clins d'œil Winamp.
 ## Objectif
 
 Récupérer et écouter sa musique depuis un serveur FTP, sur son propre téléphone.
-Projet d'apprentissage, usage strictement personnel.
+Projet d'apprentissage, usage personnel/familial.
 
 ## Pile technique (figée)
 
@@ -73,12 +73,11 @@ entièrement avant d'être joué (préchargement du suivant possible plus tard).
 Dépôt **public** `github.com/PichTic/ndot-amp` (identité pseudonyme PichTic,
 e-mail no-reply, historique réécrit). Distribution par **Release GitHub** avec
 APK signé ; une CI (`ci.yml`) et une release automatique sur tag (`release.yml`)
-sont en place. Détails techniques dans `STACK.md`. Bascule publique possible plus
-tard (gestes listés dans le backlog).
+sont en place. Détails techniques dans `STACK.md`.
 
 ## Outillage (sur le Mac)
 
-- Node géré par `fnm`, épinglé à la **22** pour ce projet (`.node-version`).
+- Node géré par `fnm`, épinglé à la **24** pour ce projet (`.node-version`).
 - Android SDK command-line tools dans
   `/opt/homebrew/share/android-commandlinetools` (platform 34, build-tools 34).
 - `adb` déjà présent. `android/local.properties` pointe le SDK (non versionné).
@@ -169,7 +168,9 @@ police à matrice de points **Doto** (sous-ensemble latin embarqué, OFL).
 
 ## Limitations connues (dette assumée)
 
-- **Aucun test automatisé** : validation manuelle sur appareil uniquement.
+- **Tests partiels** : seules les fonctions pures (`src/ftp/paths.ts`) sont
+  couvertes par Vitest ; le store, les composants et le FTP natif sont validés
+  à la main sur appareil.
 - **FTP sans état** : une reconnexion FTPES par action (latence légère assumée).
 - **Limite de cache fixe** (500 Mo, purge des plus anciens), non réglable depuis
   l'UI.
