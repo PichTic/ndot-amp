@@ -17,6 +17,11 @@ dist-ssr
 *.aab
 android/local.properties
 
+# Release signing secrets — NEVER commit these
+android/keystore.properties
+*.jks
+*.keystore
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
