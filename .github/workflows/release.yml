@@ -57,7 +57,7 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk "ndot-amp-${VERSION}.apk"
 
       - name: Publish the Release with the APK
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: ndot-amp-*.apk
           body: |
