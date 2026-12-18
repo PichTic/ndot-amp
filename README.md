@@ -5,11 +5,8 @@ FTP d'une Freebox, les stocke sur le téléphone, et les joue, avec un mode
 hors-ligne. Design inspiré du Nothing Phone, clins d'œil Winamp.
 
 ![CI](https://github.com/PichTic/ndot-amp/actions/workflows/ci.yml/badge.svg)
-![License](https://img.shields.io/badge/license-MIT-blue.svg)
-<!-- Badge de version de release (shields.io) : à réactiver au passage public,
-     il ne peut pas lire un dépôt privé.
 ![Release](https://img.shields.io/github/v/release/PichTic/ndot-amp)
--->
+![License](https://img.shields.io/badge/license-MIT-blue.svg)
 
 
 <p align="center">
