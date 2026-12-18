@@ -53,7 +53,7 @@ par le pont Capacitor.
 
 ## Outillage (Mac)
 
-- Node **22** via `fnm` (épinglé dans `.node-version`).
+- Node **24** via `fnm` (épinglé dans `.node-version`) ; requis par Capacitor CLI 9.
 - **Build Android sous JDK 21** (pas 17 : sinon `invalid source release: 21`).
 - Android SDK command-line tools : `/opt/homebrew/share/android-commandlinetools`.
 - Câblage Gradle ajouté à la main (plugin Kotlin racine + Foojay pour le JDK 21) ;
