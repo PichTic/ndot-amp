@@ -117,43 +117,6 @@ export async function loadCreds() {
     }
   }
   await loadIndex()
-  await migrateCacheNames()
-}
-
-const HASH_NAME = /^[0-9a-f]{16}(\.|$)/
-
-/** One-time migration from the old flattened-path cache names to hashed names.
- *  Renames existing cached files in place (no re-download), re-keys the index,
- *  and drops true orphans and duplicates. Idempotent once all names are hashes. */
-async function migrateCacheNames() {
-  try {
-    const { files } = await Filesystem.readdir({ path: '', directory: Directory.Data })
-    let changed = false
-    const present = new Set(files.filter((f) => f.type === 'file').map((f) => f.name))
-    for (const f of files) {
-      if (f.type !== 'file' || HASH_NAME.test(f.name)) continue
-      const meta = cacheIndex.value[f.name]
-      const target = meta?.remotePath ? localNameFor(meta.remotePath) : null
-      if (target && !present.has(target)) {
-        await Filesystem.rename({
-          from: f.name,
-          to: target,
-          directory: Directory.Data,
-          toDirectory: Directory.Data,
-        })
-        cacheIndex.value[target] = meta!
-        present.add(target)
-      } else {
-        // orphan (no index info) or duplicate of an existing hashed file
-        await Filesystem.deleteFile({ path: f.name, directory: Directory.Data })
-      }
-      delete cacheIndex.value[f.name]
-      changed = true
-    }
-    if (changed) await persistIndex()
-  } catch {
-    // best effort, never block startup on migration
-  }
 }
 
 async function saveCreds() {

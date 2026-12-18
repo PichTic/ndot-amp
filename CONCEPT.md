@@ -141,9 +141,8 @@ le batch natif Kotlin a été écarté tant que ce n'est pas trop lent (KISS/YAG
 (+ extension conservée pour la lecture), et non par le chemin aplati. Raison :
 une arborescence profonde avec des titres à rallonge dépassait la limite de 255
 octets du système de fichiers (`ENAMETOOLONG`). Le hash borne la longueur ;
-l'index garde le vrai nom. Une **migration unique au démarrage**
-(`migrateCacheNames`) renomme sur place les fichiers de l'ancien schéma vers le
-hash (sans re-téléchargement), re-clé l'index et supprime doublons/orphelins.
+l'index garde le vrai nom. (Une migration unique depuis l'ancien schéma de
+nommage a existé puis a été retirée une fois les appareils migrés.)
 
 **Reprise à l'ouverture** : le dernier morceau joué est persisté (`last-track`)
 et restauré dans la barre lecteur au lancement, **sans auto-play** ; le premier
