@@ -16,7 +16,7 @@
     "@capacitor/cli": "^8.7.1",
     "@capacitor/core": "^9.2.0",
     "@capacitor/filesystem": "^9.0.0",
-    "@capacitor/preferences": "^9.0.2",
+    "@capacitor/preferences": "^9.0.3",
     "vue": "^3.5.47"
   },
   "devDependencies": {
