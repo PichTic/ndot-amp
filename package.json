@@ -17,7 +17,7 @@
     "@capacitor/core": "^9.2.0",
     "@capacitor/filesystem": "^9.0.0",
     "@capacitor/preferences": "^9.0.3",
-    "vue": "^3.5.47"
+    "vue": "^3.5.48"
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",
